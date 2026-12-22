@@ -65,9 +65,10 @@ QUALITY = {
 }
 
 def models_present() -> bool:
+    from mirage.hyperswap import model_path
     from mirage.paths import models_dir
 
-    return any(models_dir().glob("inswapper_128*.onnx"))
+    return model_path().is_file() or any(models_dir().glob("inswapper_128*.onnx"))
 
 
 class _Source:
@@ -500,7 +501,7 @@ class LiveEngine(QObject):
         seen = 0
         logged: set[str] = set()
         fps_count, fps_t0 = 0, time.monotonic()
-        last_preview = 0.0
+        next_preview = 0.0
 
         while not self._stop.is_set():
             seen, frame = self._wait_frame(seen)
@@ -541,8 +542,9 @@ class LiveEngine(QObject):
             if not self._stop.is_set():
                 virtualcam_out.send(out)
             now = time.monotonic()
-            if now - last_preview >= 1.0 / PREVIEW_MAX_FPS:
-                last_preview = now
+            # Absorb small jitter near 30 fps without accumulating missed previews.
+            if now >= next_preview:
+                next_preview = max(now, next_preview + 1.0 / PREVIEW_MAX_FPS)
                 self._offer_preview(out)
 
             fps_count += 1

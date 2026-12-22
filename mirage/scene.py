@@ -88,8 +88,9 @@ class Scene:
         template = self._hair
         if alpha is None or (kind == NONE and template is None):
             return out
-        alpha = alpha.copy()
-        out = out.copy()
+        if template is not None:
+            alpha = alpha.copy()
+            out = out.copy()
         behind = compose.behind_person(frame, alpha)
 
         placed = None

@@ -71,7 +71,7 @@ spare-time project.
 | Part | What's used |
 |---|---|
 | App | Python 3.14, [Qt for Python](https://doc.qt.io/qtforpython-6/) (PySide6), native macOS glass through [PyObjC](https://github.com/ronaldoussoren/pyobjc) |
-| Face swap | [Deep-Live-Cam](https://github.com/hacksider/Deep-Live-Cam) engine: [InsightFace](https://github.com/deepinsight/insightface) face detection and recognition, the `inswapper_128` swap model |
+| Face swap | [Deep-Live-Cam](https://github.com/hacksider/Deep-Live-Cam) engine: [InsightFace](https://github.com/deepinsight/insightface) face detection and recognition, `inswapper_128` by default or optional HyperSwap 1C 256 |
 | Speed | [ONNX Runtime](https://onnxruntime.ai) with CoreML: the swap runs on the Apple Neural Engine, face detection on the GPU, side by side. Compiled models are cached, so launches after the first take a few seconds |
 | Face enhancement | [GFPGAN](https://github.com/TencentARC/GFPGAN) for photos, [GPEN](https://github.com/yangxy/GPEN) for the *Best* preset and videos |
 | Backgrounds and hair | Apple's [Vision](https://developer.apple.com/documentation/vision/vngeneratepersonsegmentationrequest) person segmentation (built into macOS, on the Neural Engine) cuts you out; a [BiSeNet face-parsing model](https://github.com/yakhyo/face-parsing) finds the hair for *Their hairstyle* |
@@ -104,6 +104,15 @@ camera. If Zoom doesn't list *OBS Virtual Camera* yet, open OBS once and click
 
 `Mirage.app` runs the code in the folder you cloned, so keep that folder
 where it is (or run `make install-app` again after moving it).
+
+**Optional 256 px swaps.** Save FaceFusion’s [HyperSwap 1C 256](https://huggingface.co/facefusion/models-3.3.0/blob/main/hyperswap_1c_256.onnx)
+as `models/hyperswap_1c_256.onnx` and run `make hyperswap`. Restart Mirage to
+use it for live, photo and video swaps. The command verifies the original file
+and builds a separate Core ML graph. To return to INSwapper, move
+`models/hyperswap_1c_256_coreml.onnx` out of the folder and restart Mirage.
+
+`make hyperswap` also builds parallel background compositing. To use that with
+INSwapper alone, run `make pixels` and restart Mirage. Rebuild after `make clean`.
 
 ## Use it
 
