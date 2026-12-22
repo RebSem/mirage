@@ -1,4 +1,4 @@
-"""Matting and compositing helpers for virtual backgrounds and hair (numpy + OpenCV only).
+"""Matting and compositing helpers for virtual backgrounds and hair.
 
 Everything here is pure image math, so it is unit-tested without models or a
 camera. The person mask itself comes from ``mirage.matte`` (Apple Vision);
@@ -8,8 +8,20 @@ of a new background without the old background's colour around the edges.
 
 from __future__ import annotations
 
+import ctypes as ct
+
 import cv2
 import numpy as np
+
+from mirage.paths import repo_root
+
+# Only installations built with make pixels use the native kernels.
+_library = repo_root() / "build" / "mirage-pixels.dylib"
+_pixels = ct.CDLL(str(_library)) if _library.is_file() else None
+if _pixels is not None:
+    _pixels.finish_mask.restype = _pixels.composite_bgr.restype = None
+    _pixels.finish_mask.argtypes = [ct.c_void_p, ct.c_void_p, ct.c_size_t, ct.c_float, ct.c_float]
+    _pixels.composite_bgr.argtypes = [ct.c_void_p] * 5 + [ct.c_size_t]
 
 FILL_SCALE = 4            # the "what is behind you" estimate is made at 1/4 size
 BLUR_SIGMA = 10.0         # background blur, in pixels of the 1/4-size image
@@ -122,6 +134,15 @@ def refine_matte(raw: np.ndarray, frame: np.ndarray, previous: np.ndarray | None
         mask = cv2.resize(mask, (w, h), interpolation=cv2.INTER_LINEAR)
     grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY).astype(np.float32) * (1.0 / 255.0)
     alpha = guided_filter(grey, mask, radius, eps, subsample=2)
+    if _pixels is not None:
+        alpha = np.ascontiguousarray(alpha, np.float32)
+        old = None
+        if previous is not None and previous.shape == alpha.shape:
+            old = np.ascontiguousarray(previous, np.float32)
+        _pixels.finish_mask(alpha.ctypes.data, old.ctypes.data if old is not None else None,
+                            alpha.size, TEMPORAL_KEEP, TEMPORAL_CHANGE)
+        return alpha
+
     # Firm up the inside and the outside, keep a soft edge in between.
     alpha = np.clip((alpha - 0.12) * (1.0 / 0.76), 0.0, 1.0)
     alpha = alpha * alpha * (3.0 - 2.0 * alpha)
@@ -177,6 +198,19 @@ def composite(fg: np.ndarray, alpha: np.ndarray, background: np.ndarray,
     where the person is fairly opaque: in the faint outer edge the guess of
     the wall is too rough, and unmixing there would draw the old room back in.
     """
+    if background.dtype != np.uint8:
+        background = np.clip(background, 0, 255).astype(np.uint8)
+    if behind is not None and _pixels is not None:
+        if fg.shape != background.shape or fg.shape != behind.shape or fg.shape != (*alpha.shape, 3):
+            raise ValueError("Expected matching BGR images and a single-channel matte")
+        fg = np.ascontiguousarray(fg, np.uint8)
+        alpha = np.ascontiguousarray(alpha, np.float32)
+        background = np.ascontiguousarray(background)
+        behind = np.ascontiguousarray(behind, np.float32)
+        dst = np.empty_like(fg)
+        _pixels.composite_bgr(fg.ctypes.data, alpha.ctypes.data, background.ctypes.data,
+                              behind.ctypes.data, dst.ctypes.data, alpha.size)
+        return dst
     if behind is not None:
         band = (alpha > 0.15) & (alpha < 0.985)   # only the edge needs it: cheap
         if band.any():
@@ -186,8 +220,6 @@ def composite(fg: np.ndarray, alpha: np.ndarray, background: np.ndarray,
             edge = (1.0 - a) / np.maximum(a, 0.3) * (t * t * (3.0 - 2.0 * t))
             fg = fg.copy()
             fg[band] = np.clip(f + edge * (f - behind[band]), 0.0, 255.0).astype(np.uint8)
-    if background.dtype != np.uint8:
-        background = np.clip(background, 0, 255).astype(np.uint8)
     return cv2.blendLinear(fg, background, alpha, 1.0 - alpha)
 
 

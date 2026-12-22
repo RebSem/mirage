@@ -307,7 +307,14 @@ engine's model loading and `faces_ai.embed` both call it first. Faces on a
 webcam are big, so 320 px is enough: about 9 ms per detection on M1 instead
 of about 26 ms at 640.
 
-It also makes model loading cheap after the first launch. ONNX Runtime's
+With local HyperSwap 1C 256 weights, `make hyperswap` verifies the source
+digest and rewrites the 42 explicit channel expansions as broadcast inputs
+to Add and Mul. When the resulting `models/hyperswap_1c_256_coreml.onnx` is
+present, `configure_upstream()` installs the 256 px crop adapter for all three
+render paths. The adapter returns the inverse-warp inputs to the existing
+frame processor, so masking, strength and sharpening still work there.
+
+`configure_upstream()` also makes model loading cheap after the first launch. ONNX Runtime's
 CoreML provider compiles each model on every session start (about 5 s for
 the swap model) while holding Python's lock, so the window stalls meanwhile.
 `configure_upstream()` wraps `onnxruntime.InferenceSession.__init__` so every

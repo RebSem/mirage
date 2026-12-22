@@ -11,8 +11,15 @@ Deep-Live-Cam `main` as of September 2026 (commit `759e3f9`).
 
 ## [Unreleased]
 
+### Added
+
+- Optional HyperSwap 1C 256 for live, photo and video swaps. Run `make hyperswap`
+  with local weights to prepare the Core ML graph. Existing installs keep INSwapper.
+
 ### Changed
 
+- Faster frame conversion for Vision and smoother preview timing. Run `make pixels`
+  to build parallel matte smoothing and background compositing on macOS.
 - Newer libraries underneath (run `make install` after `git pull`):
   InsightFace 2.1 (was 0.7.3), OpenCV 5.0 (was 4.14), ONNX Runtime 1.31
   (was 1.28), ONNX 1.23, PySide6 6.12 or newer, NumPy 2.5.3 or newer,

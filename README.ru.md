@@ -72,7 +72,7 @@
 | Часть | Что используется |
 |---|---|
 | Приложение | Python 3.14, [Qt for Python](https://doc.qt.io/qtforpython-6/) (PySide6), родное стекло macOS через [PyObjC](https://github.com/ronaldoussoren/pyobjc) |
-| Замена лиц | движок [Deep-Live-Cam](https://github.com/hacksider/Deep-Live-Cam): поиск и распознавание лиц [InsightFace](https://github.com/deepinsight/insightface), модель замены `inswapper_128` |
+| Замена лиц | движок [Deep-Live-Cam](https://github.com/hacksider/Deep-Live-Cam): поиск и распознавание лиц [InsightFace](https://github.com/deepinsight/insightface), модель замены `inswapper_128` по умолчанию или HyperSwap 1C 256 по желанию |
 | Скорость | [ONNX Runtime](https://onnxruntime.ai) с CoreML: замена считается на Neural Engine, поиск лиц — на GPU, параллельно. Скомпилированные модели кешируются, поэтому все запуски после первого занимают несколько секунд |
 | Улучшение лиц | [GFPGAN](https://github.com/TencentARC/GFPGAN) для фото, [GPEN](https://github.com/yangxy/GPEN) для пресета «Качество» и видео |
 | Фон и причёска | вырезает вас сегментация людей Apple [Vision](https://developer.apple.com/documentation/vision/vngeneratepersonsegmentationrequest) (встроена в macOS, работает на Neural Engine); волосы для «Причёски с фото» находит [модель разбора лица BiSeNet](https://github.com/yakhyo/face-parsing) |
@@ -105,6 +105,17 @@ make install-app    # Mirage.app в ~/Applications и ярлык в папке �
 
 `Mirage.app` запускает код из папки, куда вы клонировали проект, так что не
 переносите её (а если перенесли — снова выполните `make install-app`).
+
+**Замена лица в разрешении 256 пикселей по желанию.** Сохраните модель
+[HyperSwap 1C 256 от FaceFusion](https://huggingface.co/facefusion/models-3.3.0/blob/main/hyperswap_1c_256.onnx)
+в `models/hyperswap_1c_256.onnx` и выполните `make hyperswap`. Команда проверит
+файл и создаст отдельный граф для Core ML. После перезапуска Mirage новая модель
+будет работать в звонках, на фото и в видео. Чтобы вернуть INSwapper, перенесите
+`models/hyperswap_1c_256_coreml.onnx` из папки и перезапустите Mirage.
+
+Команда `make hyperswap` также собирает модуль параллельной обработки фона.
+Для его использования с INSwapper выполните `make pixels` и перезапустите
+Mirage. После `make clean` модуль нужно собрать заново.
 
 ## Как пользоваться
 

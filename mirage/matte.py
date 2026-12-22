@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 import threading
 
+import cv2
 import numpy as np
 
 log = logging.getLogger(__name__)
@@ -96,8 +97,7 @@ class PersonSegmenter:
             row = cv.row(buf)
             raw = cv.base(buf).as_buffer(row * h)
             view = np.frombuffer(raw, np.uint8).reshape(h, row)[:, : w * 4].reshape(h, w, 4)
-            view[..., :3] = bgr
-            view[..., 3] = 255
+            cv2.cvtColor(bgr, cv2.COLOR_BGR2BGRA, dst=view)
         finally:
             cv.unlock(buf, 0)
         return buf

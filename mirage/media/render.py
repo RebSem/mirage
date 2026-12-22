@@ -1,6 +1,6 @@
 """Full-resolution photo render: swap the planned faces, then restore detail.
 
-inswapper works on a 128 px face, which looks soft on a large photo, so each
+The swapper produces a 128 or 256 px face. With enhancement enabled, each
 swapped face is restored with GFPGAN (512 → 1024 px, ~0.4 s per face on an M1
 via CoreML). Only swapped faces are enhanced; everyone else is left exactly as
 in the original.

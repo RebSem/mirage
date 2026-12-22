@@ -5,7 +5,7 @@ RUFF_VERSION := 0.17.0
 RUFF := $(or $(wildcard venv/bin/ruff),$(shell command -v ruff 2>/dev/null),uvx ruff@$(RUFF_VERSION))
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev run classic app install-app icon test lint bench clean update-engine
+.PHONY: help install dev run classic app install-app icon test lint bench hyperswap pixels clean update-engine
 
 help: ## Show this list
 	@printf "\033[1mMirage\033[0m, real-time face swap for macOS\n\n"
@@ -40,6 +40,15 @@ test: $(PY) ## Run the unit tests, Mirage's and the engine's (no models or camer
 lint: ## Lint Python with ruff (and shell scripts with shellcheck, if installed)
 	$(RUFF) check mirage tests scripts third_party
 	@if command -v shellcheck >/dev/null 2>&1; then shellcheck scripts/*.sh; fi
+
+pixels: build/mirage-pixels.dylib ## Build accelerated background compositing on macOS
+
+build/mirage-pixels.dylib: mirage/pixels.c
+	mkdir -p build
+	xcrun clang -O3 -Wall -fblocks -dynamiclib $< -o $@
+
+hyperswap: $(PY) models/hyperswap_1c_256.onnx pixels ## Prepare local HyperSwap 1C 256 weights for Core ML
+	$(PY) scripts/build_hyperswap.py
 
 bench: $(PY) ## Time the face-swap model on each CoreML compute unit
 	$(PY) scripts/benchmark.py

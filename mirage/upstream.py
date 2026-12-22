@@ -158,4 +158,11 @@ def configure_upstream() -> None:
         G.live_mirror = False
         G.map_faces = False
         G.fp_ui = {"face_enhancer": False, "face_enhancer_gpen256": False, "face_enhancer_gpen512": False}
+        # Live, photo and video rendering share the same crop and paste-back interface.
+        from mirage.hyperswap import HyperSwap, model_path
+
+        if model_path().is_file():
+            from modules.processors.frame import face_swapper
+
+            face_swapper.FACE_SWAPPER = HyperSwap()
         _done = True
